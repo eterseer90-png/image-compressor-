@@ -1,0 +1,913 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Compressor — Free, Fast & Private</title>
+  <!-- Inline SVG Website Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='%2338bdf8' stroke-opacity='0.5' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='none' stroke='%2338bdf8' stroke-width='2.2'/%3E%3Ccircle cx='12.5' cy='12.5' r='2' fill='%2338bdf8'/%3E%3Cpath d='M26 20l-5.5-5.5L8 26' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <!-- Load Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            slatecard: '#1e293b',
+            slateborder: '#334155',
+            accent: '#38bdf8',
+            accenthover: '#0ea5e9',
+            success: '#22c55e',
+            danger: '#ef4444',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Subtle checkerboard background for transparent PNG/WebP previews */
+    .checkerboard {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #0ea5e9;
+      transform: scale(1.1);
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+
+    /* Drag-and-drop active state */
+    .dropzone-active {
+      border-color: #38bdf8 !important;
+      background-color: rgba(56, 189, 248, 0.08) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Hide default marker on <summary> and animate chevron */
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .faq-chevron {
+      transform: rotate(180deg);
+    }
+    .faq-chevron {
+      transition: transform 0.2s ease;
+    }
+  </style>
+</head>
+<body class="bg-slatebg text-slate-50 font-sans min-h-screen flex flex-col items-center antialiased selection:bg-accent selection:text-slate-900">
+
+  <!-- Sticky Top Navigation Bar -->
+  <nav class="sticky top-0 z-40 w-full bg-slatebg/85 backdrop-blur-md border-b border-slateborder/70">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5 text-slate-50 font-bold tracking-tight text-sm sm:text-base hover:opacity-90 transition-opacity">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 border border-accent/30 text-accent shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </span>
+        <span>Image Compressor</span>
+      </a>
+      <div class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium text-slate-300">
+        <a href="#compressor" class="px-2.5 py-1.5 rounded-lg hover:bg-slatecard hover:text-accent transition-colors">Compressor</a>
+        <a href="#how-to-use" class="px-2.5 py-1.5 rounded-lg hover:bg-slatecard hover:text-accent transition-colors">How to Use</a>
+        <a href="#faq" class="px-2.5 py-1.5 rounded-lg hover:bg-slatecard hover:text-accent transition-colors">FAQ</a>
+        <a href="#terms" class="px-2.5 py-1.5 rounded-lg hover:bg-slatecard hover:text-accent transition-colors">Terms</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Notification (replaces alert()) -->
+  <div id="toast" class="fixed top-16 right-4 z-50 hidden max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl transition-all duration-200" role="alert">
+    <div class="flex items-center gap-2.5">
+      <span id="toastIcon" class="text-base"></span>
+      <span id="toastMessage"></span>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main id="top" class="w-full max-w-5xl px-4 sm:px-6 py-6 sm:py-8 space-y-8 scroll-mt-14 flex-1">
+
+    <!-- Compressor Tool Wrapper -->
+    <div id="compressor" class="space-y-4 scroll-mt-20">
+
+      <!-- Compact Hero Header -->
+      <header class="text-center space-y-1.5 pb-1">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-50">
+          Compress Images Instantly
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Shrink JPG, PNG, and WebP files right in your browser. Zero uploads, 100% private.
+        </p>
+      </header>
+
+      <!-- Prominent Image Upload Dropzone -->
+      <section
+        id="dropzone"
+        role="button"
+        tabindex="0"
+        aria-label="Upload an image by dragging and dropping or clicking to browse"
+        class="group relative bg-slatecard border-2 border-dashed border-slateborder hover:border-accent rounded-2xl px-6 py-10 sm:py-12 text-center cursor-pointer transition-all duration-200 shadow-lg focus:outline-none focus:ring-2 focus:ring-accent"
+      >
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent/15 border border-accent/30 text-accent group-hover:scale-105 transition-transform">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-slate-100">
+          Drop an image here, or click to browse
+        </h2>
+        <p class="mt-1 text-xs sm:text-sm text-slate-400">
+          Supports JPG, PNG, WebP, GIF, BMP (100% client-side)
+        </p>
+        <input
+          type="file"
+          id="fileInput"
+          accept="image/*"
+          class="hidden"
+        />
+      </section>
+
+      <!-- Inline Error Banner (hidden by default) -->
+      <div id="errorBanner" class="hidden rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs sm:text-sm text-red-200 flex items-start gap-2.5" role="alert">
+        <span class="text-base leading-none mt-0.5">⚠️</span>
+        <span id="errorBannerText" class="flex-1"></span>
+      </div>
+
+      <!-- Controls Bar -->
+      <section class="bg-slatecard border border-slateborder rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 shadow-lg">
+        <!-- Quality Slider -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-medium">
+            <label for="quality" class="text-slate-300">Quality</label>
+            <span id="qualityValue" class="text-accent font-semibold tabular-nums">75%</span>
+          </div>
+          <input type="range" id="quality" min="10" max="100" value="75" />
+          <p id="qualityHint" class="text-[11px] text-slate-500">Lower values produce smaller files.</p>
+        </div>
+
+        <!-- Output Format -->
+        <div class="flex flex-col gap-2">
+          <label for="format" class="text-xs sm:text-sm font-medium text-slate-300">Output Format</label>
+          <select
+            id="format"
+            class="w-full rounded-xl bg-slatebg border border-slateborder px-3.5 py-2.5 text-sm text-slate-100 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent transition-colors"
+          >
+            <option value="image/webp">WebP (Smallest size)</option>
+            <option value="image/jpeg">JPEG (Best compatibility)</option>
+            <option value="image/png">PNG (Lossless)</option>
+          </select>
+        </div>
+
+        <!-- Max Width -->
+        <div class="flex flex-col gap-2">
+          <label for="maxWidth" class="text-xs sm:text-sm font-medium text-slate-300">Max Width (px)</label>
+          <input
+            type="number"
+            id="maxWidth"
+            placeholder="Original width"
+            min="100"
+            max="4096"
+            step="10"
+            class="w-full rounded-xl bg-slatebg border border-slateborder px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent transition-colors"
+          />
+        </div>
+      </section>
+
+      <!-- Live Side-by-Side Preview Workspace (Hidden until an image is uploaded) -->
+      <section id="workspace" class="hidden space-y-5 pt-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Original Image Card -->
+          <div class="bg-slatecard border border-slateborder rounded-2xl overflow-hidden flex flex-col shadow-lg">
+            <div class="px-4 py-3 border-b border-slateborder flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-200">Original</span>
+              <span id="originalDims" class="text-xs font-medium text-slate-400 tabular-nums">—</span>
+            </div>
+            <div class="checkerboard h-64 sm:h-72 flex items-center justify-center p-3 overflow-hidden">
+              <img id="originalPreview" alt="Original uploaded image preview" class="max-w-full max-h-full object-contain rounded-lg shadow-sm" />
+            </div>
+            <div class="px-4 py-3 border-t border-slateborder flex items-center justify-between text-xs sm:text-sm">
+              <span class="text-slate-400">File size</span>
+              <strong id="originalSize" class="text-slate-100 font-semibold tabular-nums">—</strong>
+            </div>
+          </div>
+
+          <!-- Compressed Image Card -->
+          <div class="bg-slatecard border border-slateborder rounded-2xl overflow-hidden flex flex-col shadow-lg">
+            <div class="px-4 py-3 border-b border-slateborder flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-slate-200">Compressed</span>
+                <span id="processingBadge" class="hidden text-[11px] font-medium text-accent animate-pulse">Processing…</span>
+              </div>
+              <span id="compressedDims" class="text-xs font-medium text-slate-400 tabular-nums">—</span>
+            </div>
+            <div class="checkerboard h-64 sm:h-72 flex items-center justify-center p-3 overflow-hidden">
+              <img id="compressedPreview" alt="Compressed image preview" class="max-w-full max-h-full object-contain rounded-lg shadow-sm" />
+            </div>
+            <div class="px-4 py-3 border-t border-slateborder flex items-center justify-between text-xs sm:text-sm gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">New size:</span>
+                <strong id="compressedSize" class="text-slate-100 font-semibold tabular-nums">—</strong>
+              </div>
+              <span id="savingsPill" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                —
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="downloadBtn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent hover:bg-accenthover active:scale-[0.98] text-slate-950 font-semibold px-6 py-3 text-sm shadow-lg shadow-accent/20 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download Compressed Image
+          </button>
+
+          <button
+            id="resetBtn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-slatecard hover:bg-slate-700/80 active:scale-[0.98] border border-slateborder text-slate-100 font-semibold px-6 py-3 text-sm transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            Upload Another Image
+          </button>
+        </div>
+
+        <!-- Subtle mobile fallback tip (shown when needed on mobile/WebView browsers) -->
+        <p id="mobileSaveTip" class="hidden text-center text-xs text-slate-400">
+          Tip: On mobile, you can also long-press the compressed image above and tap <span class="text-slate-200 font-medium">&ldquo;Save Image&rdquo;</span> / <span class="text-slate-200 font-medium">&ldquo;Download Image&rdquo;</span> if the download prompt doesn&rsquo;t appear.
+        </p>
+      </section>
+    </div>
+
+    <hr class="border-slateborder/60" />
+
+    <!-- How to Use (Compact 4-Card Grid) -->
+    <section id="how-to-use" class="space-y-3 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+        <h2 class="text-lg font-bold tracking-tight text-slate-50">How to Use</h2>
+        <p class="text-xs text-slate-400">4 quick steps — no sign-up or server uploads.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slatecard border border-slateborder rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 text-xs font-bold text-accent">1</span>
+            <h3 class="text-sm font-semibold text-slate-100">Upload</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">Drag &amp; drop an image into the box above, or click to browse your device.</p>
+        </div>
+
+        <div class="bg-slatecard border border-slateborder rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 text-xs font-bold text-accent">2</span>
+            <h3 class="text-sm font-semibold text-slate-100">Adjust</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">Choose WebP, JPEG, or PNG, slide quality, or set an optional max width.</p>
+        </div>
+
+        <div class="bg-slatecard border border-slateborder rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 text-xs font-bold text-accent">3</span>
+            <h3 class="text-sm font-semibold text-slate-100">Compare</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">Check the live side-by-side preview, dimensions, and savings percentage.</p>
+        </div>
+
+        <div class="bg-slatecard border border-slateborder rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 text-xs font-bold text-accent">4</span>
+            <h3 class="text-sm font-semibold text-slate-100">Download</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">Click Download to save your optimized image instantly to your device.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ (Compact <details>/<summary> Accordion) -->
+    <section id="faq" class="space-y-3 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+        <h2 class="text-lg font-bold tracking-tight text-slate-50">FAQ</h2>
+        <p class="text-xs text-slate-400">Quick answers about privacy, formats, and quality.</p>
+      </div>
+
+      <div class="space-y-2">
+        <details class="bg-slatecard border border-slateborder rounded-xl overflow-hidden group">
+          <summary class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-800/60 transition-colors">
+            <span>Are my images uploaded to a server?</span>
+            <svg class="faq-chevron w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <p class="px-4 pb-3 text-xs text-slate-400 leading-relaxed">No. All compression runs 100% locally in your browser using the HTML5 Canvas API. Your files never leave your device.</p>
+        </details>
+
+        <details class="bg-slatecard border border-slateborder rounded-xl overflow-hidden group">
+          <summary class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-800/60 transition-colors">
+            <span>Which image formats are supported?</span>
+            <svg class="faq-chevron w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <p class="px-4 pb-3 text-xs text-slate-400 leading-relaxed">You can upload JPG, PNG, WebP, GIF, and BMP images, and export them as WebP, JPEG, or PNG.</p>
+        </details>
+
+        <details class="bg-slatecard border border-slateborder rounded-xl overflow-hidden group">
+          <summary class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-800/60 transition-colors">
+            <span>Why is the quality slider disabled for PNG?</span>
+            <svg class="faq-chevron w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <p class="px-4 pb-3 text-xs text-slate-400 leading-relaxed">PNG is a lossless format, so the browser Canvas API ignores the quality setting. Choose WebP or reduce Max Width to shrink PNG files.</p>
+        </details>
+
+        <details class="bg-slatecard border border-slateborder rounded-xl overflow-hidden group">
+          <summary class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-800/60 transition-colors">
+            <span>What happens to transparent backgrounds?</span>
+            <svg class="faq-chevron w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <p class="px-4 pb-3 text-xs text-slate-400 leading-relaxed">WebP and PNG preserve transparency. Since JPEG does not support transparency, transparent areas are automatically filled with white.</p>
+        </details>
+
+        <details class="bg-slatecard border border-slateborder rounded-xl overflow-hidden group">
+          <summary class="px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-800/60 transition-colors">
+            <span>Why is my compressed file sometimes larger?</span>
+            <svg class="faq-chevron w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <p class="px-4 pb-3 text-xs text-slate-400 leading-relaxed">Already-compressed images exported at high quality (90–100%) or lossless PNG can grow in size. Lower the quality slider or switch to WebP.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Terms and Conditions (Compact 2-Column Card) -->
+    <section id="terms" class="space-y-3 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+        <h2 class="text-lg font-bold tracking-tight text-slate-50">Terms and Conditions</h2>
+        <p class="text-xs text-slate-400">Last updated: December 2026</p>
+      </div>
+
+      <div class="bg-slatecard border border-slateborder rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-400 leading-relaxed shadow-lg">
+        <div class="space-y-1">
+          <h3 class="text-sm font-semibold text-slate-100">1. Privacy &amp; Local Processing</h3>
+          <p>All image processing occurs locally in your browser via HTML5 Canvas. No images or metadata are uploaded, stored, or shared.</p>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-sm font-semibold text-slate-100">2. Acceptable Use</h3>
+          <p>This tool is free for personal, educational, and commercial use with images you own or have permission to modify.</p>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-sm font-semibold text-slate-100">3. No Warranty</h3>
+          <p>Provided “as is” without warranties of any kind. Output varies by browser engine; always keep backups of your original files.</p>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-sm font-semibold text-slate-100">4. Intellectual Property</h3>
+          <p>You retain 100% ownership and copyright of all images you process using this application.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full max-w-5xl px-4 sm:px-6 border-t border-slateborder/60 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+    <p>&copy; 2026 Image Compressor. Runs 100% locally in your browser.</p>
+    <div class="flex items-center gap-4 font-medium text-slate-400">
+      <a href="#compressor" class="hover:text-accent transition-colors">Compressor</a>
+      <a href="#how-to-use" class="hover:text-accent transition-colors">How to Use</a>
+      <a href="#faq" class="hover:text-accent transition-colors">FAQ</a>
+      <a href="#terms" class="hover:text-accent transition-colors">Terms</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM Elements
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const errorBanner = document.getElementById('errorBanner');
+      const errorBannerText = document.getElementById('errorBannerText');
+
+      const qualityInput = document.getElementById('quality');
+      const qualityValue = document.getElementById('qualityValue');
+      const qualityHint = document.getElementById('qualityHint');
+      const formatSelect = document.getElementById('format');
+      const maxWidthInput = document.getElementById('maxWidth');
+
+      const workspace = document.getElementById('workspace');
+      const originalPreview = document.getElementById('originalPreview');
+      const compressedPreview = document.getElementById('compressedPreview');
+      const originalDims = document.getElementById('originalDims');
+      const compressedDims = document.getElementById('compressedDims');
+      const originalSize = document.getElementById('originalSize');
+      const compressedSize = document.getElementById('compressedSize');
+      const savingsPill = document.getElementById('savingsPill');
+      const processingBadge = document.getElementById('processingBadge');
+
+      const downloadBtn = document.getElementById('downloadBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const mobileSaveTip = document.getElementById('mobileSaveTip');
+
+      const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastMessage = document.getElementById('toastMessage');
+
+      // Application State
+      let currentFile = null;
+      let sourceImage = new Image();
+      let compressedBlob = null;
+      let originalUrl = null;
+      let compressedUrl = null;
+      let toastTimer = null;
+      let compressDebounceTimer = null;
+
+      function isMobileOrWebView() {
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+        const isWebView = /(wv|WebView|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Twitter|Snapchat)/i.test(ua);
+        return isIOS || isAndroid || isWebView;
+      }
+
+      function showError(message) {
+        errorBannerText.textContent = message;
+        errorBanner.classList.remove('hidden');
+      }
+
+      function clearError() {
+        errorBannerText.textContent = '';
+        errorBanner.classList.add('hidden');
+      }
+
+      function showToast(message, type = 'error') {
+        clearTimeout(toastTimer);
+        toastMessage.textContent = message;
+
+        if (type === 'error') {
+          toast.className = 'fixed top-16 right-4 z-50 max-w-sm rounded-xl border border-danger/40 bg-slatecard px-4 py-3 text-sm font-medium text-red-200 shadow-2xl';
+          toastIcon.textContent = '⚠️';
+        } else {
+          toast.className = 'fixed top-16 right-4 z-50 max-w-sm rounded-xl border border-success/40 bg-slatecard px-4 py-3 text-sm font-medium text-emerald-200 shadow-2xl';
+          toastIcon.textContent = '✓';
+        }
+
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3200);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      function getExtension(mime) {
+        if (mime === 'image/jpeg') return 'jpg';
+        if (mime === 'image/png') return 'png';
+        return 'webp';
+      }
+
+      function dataUrlToBlob(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const binary = atob(parts[1]);
+        const u8arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          u8arr[i] = binary.charCodeAt(i);
+        }
+        return new Blob([u8arr], { type: mime });
+      }
+
+      function syncQualityControl() {
+        const isPng = formatSelect.value === 'image/png';
+        qualityInput.disabled = isPng;
+        if (isPng) {
+          qualityValue.textContent = 'Lossless';
+          qualityHint.textContent = 'PNG is lossless — quality slider is disabled.';
+        } else {
+          qualityValue.textContent = `${qualityInput.value}%`;
+          qualityHint.textContent = 'Lower values produce smaller files.';
+        }
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        clearError();
+
+        if (!file.type || !file.type.startsWith('image/')) {
+          const msg = 'Please upload a valid image file (JPG, PNG, WebP, GIF, or BMP).';
+          showError(msg);
+          showToast(msg, 'error');
+          return;
+        }
+
+        const nextObjectUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+          const prevUrl = originalUrl;
+          currentFile = file;
+          originalUrl = nextObjectUrl;
+          sourceImage = img;
+
+          originalPreview.onload = () => {
+            if (prevUrl && prevUrl !== originalUrl) {
+              URL.revokeObjectURL(prevUrl);
+            }
+          };
+          originalPreview.src = originalUrl;
+          originalDims.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+          originalSize.textContent = formatBytes(file.size);
+
+          workspace.classList.remove('hidden');
+          compressImage();
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(nextObjectUrl);
+          const msg = 'Could not decode this image file. It may be corrupted or unsupported.';
+          showError(msg);
+          showToast(msg, 'error');
+        };
+
+        img.src = nextObjectUrl;
+      }
+
+      function applyCompressedBlob(blob, targetWidth, targetHeight) {
+        processingBadge.classList.add('hidden');
+        if (!blob) {
+          const msg = 'Compression failed: browser returned an empty image.';
+          showError(msg);
+          showToast(msg, 'error');
+          return;
+        }
+
+        clearError();
+        compressedBlob = blob;
+
+        const prevCompressedUrl = compressedUrl;
+        compressedUrl = URL.createObjectURL(blob);
+
+        compressedPreview.onload = () => {
+          if (prevCompressedUrl && prevCompressedUrl !== compressedUrl) {
+            URL.revokeObjectURL(prevCompressedUrl);
+          }
+        };
+        compressedPreview.src = compressedUrl;
+        compressedDims.textContent = `${targetWidth} × ${targetHeight} px`;
+        compressedSize.textContent = formatBytes(blob.size);
+
+        const diffBytes = currentFile.size - blob.size;
+        const diffPercent = ((Math.abs(diffBytes) / currentFile.size) * 100).toFixed(1);
+
+        if (diffBytes >= 0) {
+          savingsPill.textContent = `-${diffPercent}% saved`;
+          savingsPill.className = 'inline-flex items-center rounded-full bg-success/15 border border-success/30 px-2.5 py-0.5 text-xs font-bold text-success tabular-nums';
+        } else {
+          savingsPill.textContent = `+${diffPercent}% larger`;
+          savingsPill.className = 'inline-flex items-center rounded-full bg-danger/15 border border-danger/30 px-2.5 py-0.5 text-xs font-bold text-danger tabular-nums';
+        }
+      }
+
+      function compressImage() {
+        if (!currentFile || !sourceImage || sourceImage.naturalWidth <= 0 || sourceImage.naturalHeight <= 0) {
+          return;
+        }
+
+        try {
+          processingBadge.classList.remove('hidden');
+
+          const mimeType = formatSelect.value;
+          const quality = Math.min(1, Math.max(0.1, parseInt(qualityInput.value, 10) / 100));
+          const maxWidth = parseInt(maxWidthInput.value, 10);
+
+          let targetWidth = sourceImage.naturalWidth;
+          let targetHeight = sourceImage.naturalHeight;
+
+          // Resize based on user Max Width
+          if (!isNaN(maxWidth) && maxWidth >= 100 && targetWidth > maxWidth) {
+            const scale = maxWidth / targetWidth;
+            targetWidth = Math.round(maxWidth);
+            targetHeight = Math.round(sourceImage.naturalHeight * scale);
+          }
+
+          // Clamp to safe canvas dimensions (max 4096px) while preserving aspect ratio
+          const MAX_DIM = 4096;
+          if (targetWidth > MAX_DIM || targetHeight > MAX_DIM) {
+            const clampScale = Math.min(MAX_DIM / targetWidth, MAX_DIM / targetHeight);
+            targetWidth = Math.round(targetWidth * clampScale);
+            targetHeight = Math.round(targetHeight * clampScale);
+          }
+
+          targetWidth = Math.max(1, targetWidth);
+          targetHeight = Math.max(1, targetHeight);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            throw new Error('Could not initialize 2D canvas context.');
+          }
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          // Fill white background for JPEG so transparent PNGs/WebPs don't turn black
+          if (mimeType === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetWidth, targetHeight);
+          }
+
+          ctx.drawImage(sourceImage, 0, 0, targetWidth, targetHeight);
+
+          const blobQuality = mimeType === 'image/png' ? undefined : quality;
+
+          const fallbackToDataUrl = () => {
+            try {
+              const dataUrl = canvas.toDataURL(mimeType, blobQuality);
+              const fallbackBlob = dataUrlToBlob(dataUrl);
+              applyCompressedBlob(fallbackBlob, targetWidth, targetHeight);
+            } catch (fallbackErr) {
+              processingBadge.classList.add('hidden');
+              const msg = `Compression failed: ${fallbackErr.message || 'Unsupported canvas operation.'}`;
+              showError(msg);
+              showToast(msg, 'error');
+              console.error(fallbackErr);
+            }
+          };
+
+          if (typeof canvas.toBlob === 'function') {
+            try {
+              canvas.toBlob(
+                (blob) => {
+                  if (blob) {
+                    applyCompressedBlob(blob, targetWidth, targetHeight);
+                  } else {
+                    fallbackToDataUrl();
+                  }
+                },
+                mimeType,
+                blobQuality
+              );
+            } catch (blobErr) {
+              fallbackToDataUrl();
+            }
+          } else {
+            fallbackToDataUrl();
+          }
+        } catch (err) {
+          processingBadge.classList.add('hidden');
+          const msg = `Compression failed: ${err.message || 'Please try a different image or format.'}`;
+          showError(msg);
+          showToast(msg, 'error');
+          console.error(err);
+        }
+      }
+
+      function scheduleCompress(delay = 60) {
+        clearTimeout(compressDebounceTimer);
+        compressDebounceTimer = setTimeout(compressImage, delay);
+      }
+
+      function resetWorkspace() {
+        fileInput.value = '';
+        currentFile = null;
+        compressedBlob = null;
+        sourceImage = new Image();
+        clearError();
+
+        if (originalUrl) {
+          URL.revokeObjectURL(originalUrl);
+          originalUrl = null;
+        }
+        if (compressedUrl) {
+          URL.revokeObjectURL(compressedUrl);
+          compressedUrl = null;
+        }
+
+        originalPreview.removeAttribute('src');
+        compressedPreview.removeAttribute('src');
+        originalDims.textContent = '—';
+        compressedDims.textContent = '—';
+        originalSize.textContent = '—';
+        compressedSize.textContent = '—';
+        savingsPill.textContent = '—';
+        maxWidthInput.value = '';
+        mobileSaveTip.classList.add('hidden');
+
+        workspace.classList.add('hidden');
+      }
+
+      // Upload & Drag-and-Drop Events
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          handleFile(dt.files[0]);
+        }
+      });
+
+      // Control Events
+      qualityInput.addEventListener('input', () => {
+        qualityValue.textContent = `${qualityInput.value}%`;
+        scheduleCompress(40);
+      });
+
+      formatSelect.addEventListener('change', () => {
+        syncQualityControl();
+        compressImage();
+      });
+
+      maxWidthInput.addEventListener('input', () => {
+        scheduleCompress(160);
+      });
+
+      // Action Buttons
+      downloadBtn.addEventListener('click', async () => {
+        if (!compressedBlob || !currentFile) {
+          const msg = 'No compressed image available to download yet. Please upload an image first.';
+          showError(msg);
+          showToast(msg, 'error');
+          return;
+        }
+
+        clearError();
+        const mimeType = formatSelect.value;
+        const ext = getExtension(mimeType);
+        const baseName = currentFile.name.replace(/\.[^/.]+$/, '');
+        const filename = `${baseName}-compressed.${ext}`;
+
+        // Step 1: Try Web Share API with files on mobile devices (best for iOS Safari & Android Chrome)
+        if (typeof File === 'function' && navigator.share && navigator.canShare) {
+          try {
+            const shareFile = new File([compressedBlob], filename, { type: mimeType });
+            if (navigator.canShare({ files: [shareFile] })) {
+              await navigator.share({
+                files: [shareFile],
+                title: filename,
+              });
+              showToast('Ready to save or share your image!', 'success');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              // User cancelled the native share sheet — do not trigger an error or fallback download
+              return;
+            }
+            console.warn('Web Share API failed, falling back to anchor download:', err);
+          }
+        }
+
+        // Step 2: Standard <a download> fallback with delayed URL cleanup for mobile browsers
+        const downloadUrl = compressedUrl || URL.createObjectURL(compressedBlob);
+        const isTempUrl = !compressedUrl;
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        link.rel = 'noopener';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        setTimeout(() => {
+          if (link.parentNode) {
+            link.parentNode.removeChild(link);
+          }
+        }, 1500);
+
+        if (isTempUrl) {
+          setTimeout(() => {
+            URL.revokeObjectURL(downloadUrl);
+          }, 10000);
+        }
+
+        // Step 3: Show subtle long-press tip on mobile / WebView or if download attribute isn't supported
+        const supportsDownload = 'download' in HTMLAnchorElement.prototype;
+        if (!supportsDownload || isMobileOrWebView()) {
+          mobileSaveTip.classList.remove('hidden');
+        }
+
+        showToast('Compressed image downloaded!', 'success');
+      });
+
+      resetBtn.addEventListener('click', resetWorkspace);
+
+      // Initialize
+      syncQualityControl();
+    })();
+  </script>
+</body>
+</html>
+```
